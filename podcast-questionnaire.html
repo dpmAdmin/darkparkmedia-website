@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0a0b0d">
+<title>Podcast questionnaire | Dark Park Media</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:opsz,wght@10..72,600;10..72,700;10..72,800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Tokens taken from darkpark.media (css/style.css) so this page reads as part of the site. */
+    --night: #0a0b0d;      /* site --black */
+    --canopy: #17191d;     /* site --panel */
+    --hedge: #2b2e33;      /* lines and tracks, from site --fog-dark */
+    --fog: #ecedee;        /* site --paper */
+    --soft: #c8ccd0;       /* site --fog-light */
+    --lichen: #8d9298;     /* site --fog */
+    --lamp: #e8973a;       /* site --amber: selection and action */
+    --lamp-hi: #ffb35c;    /* site --amber-bright */
+    --lamp-ink: #0a0b0d;
+    --moss: #c8ccd0;       /* answered */
+    --flare: #f08c78;      /* errors */
+    --display: "Big Shoulders", "Arial Narrow", sans-serif;
+    --body: "Newsreader", Georgia, serif;
+    --bar-h: 76px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 120px; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--fog); background-color: var(--night);
+    font: 400 17.5px/1.6 var(--body);
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: 9; pointer-events: none; mix-blend-mode: screen;
+    background: radial-gradient(58rem 36rem at 90% -10%, rgba(232,151,58,.15), rgba(232,151,58,0) 64%);
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  .shell { max-width: 880px; margin: 0 auto; padding: 0 22px; }
+
+  /* ---------- masthead + timeline ---------- */
+  .top { position: sticky; top: 0; z-index: 5; background: var(--night); padding: 18px 0 12px; }
+  .top::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 22px; pointer-events: none; background: linear-gradient(var(--night), rgba(10,11,13,0)); }
+  .mast { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+  .mark { font: 800 20px/1 var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--fog); white-space: nowrap; }
+  .mark b { font-weight: inherit; color: var(--lamp); }
+  .saved { font-size: 13.5px; color: var(--lichen); opacity: 0; transition: opacity .3s; white-space: nowrap; }
+  .saved.on { opacity: 1; }
+  .saved::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--lamp); margin-right: 7px; vertical-align: 1px; }
+
+  .tl { margin: 16px 0 0; }
+  .tl ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 5px; }
+  .tl li { flex: var(--w, 1) 1 0; min-width: 0; }
+  .clip { display: block; width: 100%; padding: 6px 0 0; background: none; border: 0; cursor: pointer; text-align: left; border-radius: 4px; }
+  .clip .track { display: block; position: relative; height: 9px; border-radius: 3px; background: var(--hedge); overflow: hidden; transform-origin: left center; }
+  .clip .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--moss); border-radius: 3px; transition: width .35s cubic-bezier(.2,.7,.2,1); }
+  .clip .name { display: block; margin-top: 8px; font: 600 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: .14em; color: var(--lichen); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .2s; }
+  .clip:hover .name { color: var(--fog); }
+  .clip[aria-current="step"] .track { box-shadow: 0 0 0 1.5px var(--lamp); background: #3e4248; }
+  .clip[aria-current="step"] .fill { background: var(--lamp); }
+  .clip[aria-current="step"] .name { color: var(--lamp); }
+  .clip:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
+  .where { display: none; margin: 10px 0 0; font-size: 13.5px; color: var(--lichen); }
+  @media (prefers-reduced-motion: no-preference) {
+    .tl.boot .track { animation: lay .5s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i) * 55ms + 120ms); }
+    @keyframes lay { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
+  }
+
+  /* ---------- steps ---------- */
+  main.shell { padding-top: 40px; padding-bottom: calc(var(--bar-h) + 64px); }
+  .step { display: none; }
+  .step.on { display: block; }
+  @media (prefers-reduced-motion: no-preference) {
+    .step.on { animation: arrive .26s cubic-bezier(.2,.7,.2,1) both; }
+    @keyframes arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  }
+  h1, h2 { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .012em; line-height: .93; margin: 0; text-wrap: balance; color: var(--fog); }
+  h1 { font-size: clamp(56px, 12vw, 116px); max-width: 10ch; }
+  h2 { font-size: clamp(42px, 7.4vw, 72px); }
+  h1:focus, h2:focus { outline: none; }
+  .lead { color: var(--lichen); font-size: 20px; line-height: 1.5; max-width: 50ch; margin: 18px 0 0; }
+  .welcome { padding-top: clamp(20px, 7vh, 72px); }
+  .welcome .lead { color: var(--soft); font-size: clamp(20px, 2.4vw, 23px); }
+  .promise { list-style: none; margin: 26px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 28px; color: var(--lichen); font: 600 14px/1.3 var(--display); text-transform: uppercase; letter-spacing: .16em; }
+  .promise li::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--lamp); margin-right: 9px; vertical-align: 2px; }
+
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  .tool { background: none; border: 1px solid var(--hedge); border-radius: 999px; padding: 9px 18px; font-size: 15.5px; color: var(--fog); cursor: pointer; transition: border-color .15s, background .15s; }
+  .tool:hover { border-color: var(--lichen); }
+  .tool:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+  .tool.did { border-color: var(--lamp); color: var(--lamp); }
+  .tool.mini { padding: 3px 12px; font-size: 14px; color: var(--lichen); }
+
+  .group { margin-top: 34px; }
+  .group > h3 { font: 700 26px/1 var(--display); text-transform: uppercase; letter-spacing: .03em; margin: 0 0 6px; color: var(--fog); }
+  .q { padding: 22px 0; border-top: 1px solid var(--hedge); }
+  .group > .q:first-child, .group > h3 + .q { border-top: 0; padding-top: 14px; }
+  .qt { font-weight: 600; font-size: 19.5px; line-height: 1.3; margin: 0 0 14px; color: var(--fog); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 28px; }
+  .cols.solo { grid-template-columns: 1fr; }
+  .showname { display: block; font-size: 13.5px; color: var(--lichen); margin: 0 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pills input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+  .pills label {
+    display: inline-flex; align-items: center; min-height: 46px; padding: 8px 20px; border-radius: 999px;
+    background: var(--canopy); border: 1px solid var(--hedge); cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+    font-size: 17px; line-height: 1.2; color: var(--soft); transition: background .13s, border-color .13s, color .13s, transform .08s;
+  }
+  .pills label:hover { border-color: var(--lichen); color: var(--fog); }
+  .pills label:active { transform: scale(.975); }
+  .pills input:checked + label { background: var(--lamp); border-color: var(--lamp); color: var(--lamp-ink); font-weight: 600; }
+  .pills input:focus-visible + label { outline: 2px solid var(--lamp); outline-offset: 2px; }
+  .pills input:checked:focus-visible + label { outline-color: var(--fog); }
+  .pills.big label { min-height: 60px; min-width: 60px; justify-content: center; padding: 10px 26px; font-size: 21px; }
+
+  /* joined three-way control for the yes / no / not sure grid */
+  .pills.seg { flex-wrap: nowrap; gap: 0; }
+  .pills.seg label { flex: 1 1 0; justify-content: center; min-height: 42px; padding: 6px 10px; border-radius: 0; margin-left: -1px; font-size: 16px; white-space: nowrap; }
+  .pills.seg label:first-of-type { border-radius: 999px 0 0 999px; margin-left: 0; padding-left: 14px; }
+  .pills.seg label:last-of-type { border-radius: 0 999px 999px 0; padding-right: 14px; }
+  .pills.seg input:checked + label, .pills.seg label:hover { position: relative; z-index: 1; }
+
+  .matrix { margin-top: 6px; }
+  .mrow { display: grid; grid-template-columns: minmax(0, 1fr) 232px 232px; gap: 10px 22px; align-items: center; padding: 11px 0; border-top: 1px solid var(--hedge); }
+  .mrow.mhead { border-top: 0; padding: 8px 0 8px; align-items: end; position: sticky; top: 108px; background: var(--night); z-index: 2; }
+  .mhead .showname { margin: 0 0 6px; }
+  .mt { font-size: 18px; line-height: 1.3; color: var(--soft); }
+  .mrow .showname { display: none; }
+  .mhead .showname { display: block; }
+
+  input[type=text], input[type=email], textarea {
+    width: 100%; min-height: 50px; padding: 11px 18px; border-radius: 14px; background: var(--canopy);
+    border: 1px solid var(--hedge); transition: border-color .15s, box-shadow .15s;
+  }
+  textarea { min-height: 104px; resize: vertical; line-height: 1.5; }
+  input::placeholder, textarea::placeholder { color: #6b7077; }
+  input[type=text]:hover, input[type=email]:hover, textarea:hover { border-color: #454a51; }
+  input[type=text]:focus, input[type=email]:focus, textarea:focus { outline: none; border-color: var(--lamp); box-shadow: 0 0 0 3px rgba(232,151,58,.22); }
+  .field label { display: block; font-size: 14.5px; color: var(--lichen); margin: 0 0 7px; }
+  .field .err { display: none; color: var(--flare); font-size: 14px; margin-top: 7px; }
+  .field.bad input { border-color: var(--flare); }
+  .field.bad .err { display: block; }
+  .hint { color: var(--flare); font-size: 14.5px; margin: 12px 0 0; }
+  .hint:empty { display: none; }
+  .reveal { display: none; margin-top: 30px; }
+  .reveal.on { display: block; }
+  .hp { position: absolute; left: -9999px; }
+  .diffbtn { display: none; margin: 10px 0 0; padding: 6px 0; border: 0; background: none; color: var(--lichen); font-size: 14.5px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--hedge); cursor: pointer; }
+  .diffbtn:hover { color: var(--fog); text-decoration-color: var(--lichen); }
+  .diffbtn:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; border-radius: 4px; }
+  .diffbox { display: none; margin-top: 8px; max-width: 560px; }
+  .gdiff { display: none; margin-top: 20px; max-width: 560px; }
+  .gdiff label { display: block; font-size: 14.5px; color: var(--lichen); margin: 0 0 7px; }
+  body.all .diffbtn { display: inline-block; }
+  body.all .diffbtn.open { display: none; }
+  body.all .diffbox.open { display: block; }
+  body.all .gdiff { display: block; }
+  .follow { display: none; }
+  .follow.on { display: block; }
+  .sum dd .diff { color: var(--lamp); }
+
+  /* body.one = a single show: drop the second column everywhere */
+  body.one [data-show="2"] { display: none; }
+  body.one .cols { grid-template-columns: 1fr; }
+  body.one .mrow { grid-template-columns: minmax(0, 1fr) 232px; }
+  body.one .head .tool { display: none; }
+  body.one .showname { display: none; }
+  body.one .mhead { position: static; padding: 0 0 6px; }
+
+  /* ---------- review ---------- */
+  .sum { margin-top: 26px; border-top: 1px solid var(--hedge); }
+  .sum details { border-bottom: 1px solid var(--hedge); }
+  .sum summary { list-style: none; display: flex; align-items: center; gap: 14px; padding: 16px 2px; cursor: pointer; }
+  .sum summary::-webkit-details-marker { display: none; }
+  .sum summary::before { content: ""; width: 8px; height: 8px; border-right: 2px solid var(--lichen); border-bottom: 2px solid var(--lichen); transform: rotate(-45deg); transition: transform .18s; flex: none; }
+  .sum details[open] summary::before { transform: rotate(45deg); }
+  .sum summary:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; border-radius: 4px; }
+  .sum .st { font: 700 23px/1 var(--display); text-transform: uppercase; letter-spacing: .03em; flex: 1; color: var(--fog); }
+  .sum .ct { font-size: 14px; color: var(--lichen); white-space: nowrap; }
+  .sum .ct.full { color: var(--lamp); }
+  .sum dl { margin: 0 0 14px 22px; }
+  .sum .r { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 20px; padding: 7px 0; font-size: 15px; }
+  .sum dt { color: var(--lichen); }
+  .sum dd { margin: 0; overflow-wrap: anywhere; }
+  .sum dd > span { display: block; }
+  .sum dd .who { display: inline; color: var(--lichen); }
+  .sum dd .skip { color: #6b7077; }
+  .contact { margin-top: 38px; }
+  .contact h3 { font: 800 clamp(30px, 4.6vw, 40px)/.95 var(--display); text-transform: uppercase; letter-spacing: .012em; margin: 0 0 8px; color: var(--fog); }
+  .contact p { color: var(--lichen); margin: 0 0 18px; }
+  .sendfail { display: none; margin-top: 22px; padding: 16px 18px; border: 1px solid var(--flare); border-radius: 12px; }
+  .sendfail.on { display: block; }
+  .sendfail p { margin: 0 0 12px; }
+
+  .done { display: none; padding-top: clamp(20px, 7vh, 72px); }
+  .done.on { display: block; }
+  .done .next { margin: 28px 0 0; padding: 0; list-style: none; counter-reset: n; max-width: 52ch; }
+  .done .next li { counter-increment: n; position: relative; padding: 0 0 16px 40px; }
+  .done .next li::before { content: counter(n); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--hedge); font: 700 15px/25px var(--display); text-align: center; color: var(--lamp); }
+
+  /* ---------- action bar ---------- */
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: rgba(10,11,13,.9); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-top: 1px solid var(--hedge); padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); }
+  .bar .shell { display: flex; align-items: center; gap: 12px; }
+  .status { flex: 1; min-width: 0; font-size: 14px; color: var(--lichen); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .btn { border: 0; border-radius: 999px; min-height: 52px; padding: 0 30px; font: 700 15.5px/1 var(--display); text-transform: uppercase; letter-spacing: .16em; cursor: pointer; white-space: nowrap; transition: transform .08s, background .15s, opacity .15s; }
+  .btn:active { transform: scale(.98); }
+  .btn:focus-visible { outline: 2px solid var(--fog); outline-offset: 3px; }
+  .btn.go { background: var(--lamp); color: var(--lamp-ink); min-width: 168px; }
+  .btn.go:hover { background: var(--lamp-hi); }
+  .btn.back { background: none; border: 1px solid var(--hedge); padding: 0 24px; color: var(--soft); }
+  .btn.back:hover { border-color: var(--lichen); }
+  .btn[disabled] { opacity: .6; cursor: default; }
+  .btn[hidden] { display: none; }
+  .setup { display: none; margin: 14px 0 0; padding: 11px 14px; border: 1px dashed var(--flare); border-radius: 10px; color: var(--flare); font-size: 14px; }
+
+  @media (max-width: 720px) {
+    body { font-size: 16px; }
+    .clip .name { display: none; }
+    .where { display: block; }
+    .tl ol { gap: 4px; }
+    .cols { grid-template-columns: 1fr; gap: 14px; }
+    .mrow, body.one .mrow { grid-template-columns: 1fr; gap: 8px; padding: 16px 0; }
+    .mrow.mhead { display: flex; flex-wrap: wrap; gap: 8px 18px; position: static; padding: 4px 0 14px; }
+    .mhead > span { display: none; }
+    .mhead > div { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .mhead .showname { margin: 0; }
+    .mrow:not(.mhead) > div[data-show] { display: grid; grid-template-columns: 32% minmax(0, 1fr); gap: 10px; align-items: center; }
+    .mrow:not(.mhead) .showname { display: block; margin: 0; }
+    body.one .mrow:not(.mhead) > div[data-show] { grid-template-columns: 1fr; }
+    .mt { font-weight: 600; font-size: 19px; color: var(--fog); }
+    .pills.seg label { min-height: 46px; }
+    .status { display: none; }
+    .bar .shell { justify-content: space-between; }
+    .btn.go { flex: 1; }
+    .sum .r { grid-template-columns: 1fr; }
+    .sum dl { margin-left: 0; }
+    html { scroll-padding-top: 90px; }
+  }
+  @media print {
+    body { background: #fff; color: #000; font-size: 11pt; }
+    .top, .bar, .tool, .done .btn { display: none !important; }
+    .sum dt, .sum .ct, .lead, .sum dd .who { color: #444; }
+    .sum details { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top" id="top">
+  <div class="shell">
+    <div class="mast">
+      <div class="mark"><b>Dark Park</b> Media</div>
+      <div class="saved" id="saved" role="status">Saved on this device</div>
+    </div>
+    <nav class="tl boot" id="tl" aria-label="Progress"><ol id="tlList"></ol></nav>
+    <p class="where" id="where"></p>
+  </div>
+</div>
+
+<main class="shell">
+  <noscript><p>This questionnaire needs JavaScript turned on.</p></noscript>
+  <form id="f" novalidate autocomplete="on">
+    <input class="hp" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+    <section class="step welcome on" data-step="0">
+      <h1 tabindex="-1">Tell us about your podcast.</h1>
+      <p class="lead">Your answers set the scope and the price of your proposal, so it fits the show you're making and nothing you don't need.</p>
+      <ul class="promise">
+        <li>About 5 minutes</li>
+        <li>Mostly one-tap answers</li>
+        <li>Skip anything you don't know yet</li>
+      </ul>
+      
+
+    </section>
+
+    <div id="steps"></div>
+
+    <section class="step" id="review">
+      <div class="head"><div><h2 tabindex="-1">Check it over, then send.</h2><p class="lead" id="reviewLead"></p></div></div>
+      <div class="sum" id="sum"></div>
+      <div class="contact">
+        <h3>Where should the proposal go?</h3>
+        <p>We'll reply to this address.</p>
+        <div class="cols">
+          <div class="field" id="fName"><label for="cName">Your name</label><input type="text" id="cName" name="name" autocomplete="name"><div class="err">Add your name so we know who this is from.</div></div>
+          <div class="field" id="fEmail"><label for="cEmail">Your email</label><input type="email" id="cEmail" name="email" autocomplete="email" inputmode="email"><div class="err">That email doesn't look complete. Check it and try again.</div></div>
+        </div>
+      </div>
+      <div class="sendfail" id="sendfail" role="alert">
+        <p><strong>Your answers didn't send.</strong> Nothing is lost: they're still saved here. Check your connection and send again, or copy them and email them to us.</p>
+        <button type="button" class="tool" id="copyAll">Copy my answers</button>
+      </div>
+    </section>
+  </form>
+
+  <section class="done" id="done">
+    <h1 tabindex="-1">Answers sent.</h1>
+    <p class="lead">Thank you. Here's what happens next.</p>
+    <ol class="next">
+      <li>We read your answers and scope the work and the schedule.</li>
+      <li>If anything needs a quick conversation, we'll reach out at the email you gave.</li>
+      <li>You get a proposal with one flat monthly price.</li>
+    </ol>
+    <p style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px"><button type="button" class="btn go" id="nextShow" hidden>Answer for the next show</button><button type="button" class="tool" id="printBtn">Save a copy of your answers</button></p>
+    <div class="sum" id="sumDone"></div>
+  </section>
+</main>
+
+<div class="bar" id="bar">
+  <div class="shell">
+    <div class="status" id="status" aria-live="polite"></div>
+    <button type="button" class="btn back" id="back" hidden>Back</button>
+    <button type="submit" form="f" class="btn go" id="go">Start</button>
+  </div>
+</div>
+
+<script>
+/* Answers post to the site's own Worker (/api/questionnaire in worker.js), which emails
+   them through Resend. The Resend key is a Worker secret, never in this page. */
+var ENDPOINT = "/api/questionnaire";
+
+var YN = ["Yes", "No", "Not sure"];
+/* o: array = tap choices, "text" = short typed answer, "long" = paragraph. grid:true = yes/no/not sure rows. */
+var STEPS = [
+  { title: "Your podcast", short: "Podcast", lead: "A quick picture of what we're building around.", groups: [
+    { per: true, q: [
+      { t: "Where is the show today?", o: ["Already live", "Launching new", "Relaunching"] },
+      { t: "Format", o: ["Interview", "Co-hosted", "Solo", "Panel", "Mix"] },
+      { t: "Guests per episode", o: ["None", "1", "2", "3 or more"] },
+      { t: "Main job of the show", o: ["Leads and sales", "Authority", "Sponsors and ad revenue", "Audience growth", "Not sure yet"] },
+      { t: "Video and audio, or audio only?", o: ["Video and audio", "Audio only", "Not sure"] },
+      { t: "Who is the audience?", o: "text", ph: "A sentence is plenty" },
+      { t: "Link to the show, or to one you want yours to look like", o: "text", ph: "Paste a link" }
+    ]}
+  ]},
+  { title: "Recording", short: "Recording", lead: "What lands on our desk after each record day.", groups: [
+    { per: true, q: [
+      { t: "Where is it recorded?", o: ["Professional studio", "Office or home setup", "Remote (Riverside, Zoom)", "Mix"] },
+      { t: "Number of cameras", o: ["1", "2", "3", "4 or more", "Remote, no cameras", "Not sure"] },
+      { t: "Camera resolution", o: ["1080p", "4K", "Not sure"] },
+      { t: "Each person on their own mic, as a separate track?", o: YN },
+      { t: "Raw recording length per episode", o: ["Under 30 min", "30 to 60 min", "60 to 90 min", "Over 90 min"] },
+      { t: "Screen shares, slides, photos or B-roll to cut in?", o: YN },
+      { t: "How files will reach us", o: ["Dropbox", "Google Drive", "Frame.io", "Shipped drive", "Not sure"] },
+      { t: "Files uploaded after recording", o: ["Same day", "Within 2 days", "Within a week", "Varies"] },
+      { t: "Who records it?", o: "text", ph: "Name and how to reach them" }
+    ]}
+  ]},
+  { title: "Episode deliverables", short: "Deliverables", lead: "Everything a post package commonly includes. Most shows don't need all of it, so say no freely.", groups: [
+    { per: true, q: [
+      { t: "Target finished runtime", o: ["Under 20 min", "20 to 40 min", "40 to 60 min", "60 to 90 min", "Over 90 min"] }
+    ]},
+    { heading: "The episode", per: true, grid: true, q: [
+      { t: "Full video episode for YouTube and Spotify", o: YN },
+      { t: "Audio-only version for Apple Podcasts and Spotify", o: YN },
+      { t: "Tightening: remove false starts, dead air, filler words", o: YN },
+      { t: "Content edit: cut or reorder sections for story", o: YN },
+      { t: "Audio cleanup, mix and loudness mastering", o: YN },
+      { t: "Color correction", o: YN },
+      { t: "Cold open or teaser at the top", o: YN },
+      { t: "Intro and outro sequence with music", o: YN },
+      { t: "Name titles, topic titles, on-screen graphics", o: YN },
+      { t: "Sponsor or ad read insertion", o: YN }
+    ]},
+    { heading: "Around the episode", per: true, grid: true, q: [
+      { t: "Chapter markers and timestamps", o: YN },
+      { t: "Thumbnail design", o: YN },
+      { t: "Episode title and description", o: YN },
+      { t: "Show notes with links and guest info", o: YN },
+      { t: "Full transcript", o: YN },
+      { t: "Standalone trailer or promo for the episode", o: YN }
+    ]},
+    { per: true, q: [
+      { t: "Captions", o: ["Burned into the video", "Caption file only", "Both", "None"] }
+    ]}
+  ]},
+  { title: "Shorts and social", short: "Shorts", lead: "Clips cut from each episode for social.", groups: [
+    { per: true, q: [
+      { t: "Vertical clips per episode", o: ["None", "2 to 4", "5 to 10", "More than 10"] },
+      { t: "Clip length", o: ["Under 30 sec", "30 to 60 sec", "60 to 90 sec", "Mix"] },
+      { t: "Who picks the moments?", o: ["You pick", "We pick", "We pick, you approve"] }
+    ]},
+    { heading: "Where they'll run", per: true, grid: true, q: [
+      { t: "Post to YouTube Shorts?", o: YN },
+      { t: "Post to Instagram Reels?", o: YN },
+      { t: "Post to TikTok?", o: YN },
+      { t: "Post to LinkedIn?", o: YN },
+      { t: "Audiograms or quote cards for audio-only promotion?", o: YN },
+      { t: "Longer highlight cut (3 to 10 minutes) for YouTube?", o: YN }
+    ]},
+    { per: true, q: [
+      { t: "Link to a clip whose caption style you like", o: "text", ph: "Paste a link" }
+    ]}
+  ]},
+  { title: "Publishing", short: "Publish", lead: "Where our work stops and yours starts.", groups: [
+    { per: true, q: [
+      { t: "Finished episodes: what do we do with them?", o: ["Hand off finished files", "Upload and schedule for us", "Not sure"] },
+      { t: "Podcast host in use", o: ["Buzzsprout", "Libsyn", "Spotify for Creators", "Other", "None yet"] },
+      { t: "YouTube channel", o: ["Existing channel", "Needs setup", "Not using YouTube"] },
+      { t: "Who posts the clips to social?", o: ["Your team", "Dark Park Media", "Not sure"] },
+      { t: "Monthly performance report?", o: YN },
+      { t: "Repurposing into a blog post, newsletter or LinkedIn post?", o: YN }
+    ]}
+  ]},
+  { title: "Schedule and review", short: "Schedule", lead: "How often you publish, and who signs off.", groups: [
+    { per: true, q: [
+      { t: "Episodes per month", o: ["1", "2", "4 (weekly)", "8 or more", "Not sure"] },
+      { t: "How episodes are recorded", o: ["One at a time", "Batches of 2 to 4", "Batches of 5 or more"] },
+      { t: "Will we be putting episodes in the can before publishing episode 1?", o: YN },
+      { t: "How many people give notes?", o: ["Just me", "2 people", "3 or more"] },
+      { t: "Does anyone else sign off (guests, legal, sponsors)?", o: YN },
+      { t: "Release day and time", o: "text", ph: "For example, Tuesdays at 6am Pacific" },
+      { t: "First record date, or target launch date", o: "text", ph: "A rough date is fine" }
+    ]}
+  ]},
+  { title: "Brand and working together", short: "Brand", lead: "What exists already, and how you'd like to work.", groups: [
+    { heading: "Brand assets", per: true, q: [
+      { t: "Logo, fonts, colors, intro and cover art", o: ["Full brand kit", "Some pieces", "Starting from scratch"] },
+      { t: "Music", o: ["We have licensed music", "Please supply it", "Not sure"] }
+    ]},
+    { heading: "Working together", per: false, q: [
+      { t: "Preferred commitment", o: ["Trial month", "3 months", "6 months", "12 months"] },
+      { t: "Who handles post-production now?", o: ["In-house", "A freelancer", "Another agency", "Nobody yet"] },
+      { t: "What is not working today?", o: "long" },
+      { t: "What would make this a clear win six months in?", o: "long" },
+      { t: "Anything else we should know?", o: "long" }
+    ]}
+  ]}
+];
+
+var STORE = "dpm-podcast-questionnaire-v4";
+var form = document.getElementById("f");
+var fields = [];                 // {name, label, q, step (1-based), show: 0|1|2}
+var diffs = [];                  // {name, label}: "different for one of them" notes
+var REVIEW = STEPS.length + 1;   // step index of the review screen
+var current = 0, sent = false;
+
+/* ---------- tiny DOM helper ---------- */
+function el(tag, attrs, kids) {
+  var n = document.createElement(tag), k;
+  for (k in (attrs || {})) { if (k === "text") n.textContent = attrs[k]; else n.setAttribute(k, attrs[k]); }
+  (kids || []).forEach(function (c) { if (c) n.appendChild(c); });
+  return n;
+}
+function $(id) { return document.getElementById(id); }
+
+/* ---------- reading and writing answers ---------- */
+function get(name) {
+  var c = form.elements[name];
+  if (!c) return "";
+  return String(c.value === undefined ? "" : c.value).trim();
+}
+function set(name, v) {
+  var c = form.elements[name];
+  if (!c) return;
+  if (c.length && c[0] && c[0].type === "radio") {
+    for (var i = 0; i < c.length; i++) c[i].checked = (c[i].value === v);
+  } else { c.value = v; }
+}
+function twoShows() { return false; }   /* the page asks one set of answers; several shows are handled with notes */
+function multi() { var c = get("count"); return !!c && c !== "1"; }
+function allMode() { return multi() && get("same").indexOf("Yes") === 0; }
+function oneAtATime() { return multi() && get("same").indexOf("No") === 0; }
+function showName(n) { return get("show" + n + "_name") || (twoShows() ? "Show " + n : "Your show"); }
+function active() { var m = multi(); return fields.filter(function (f) { return f.show !== 2 && !(f.name === "same" && !m); }); }
+
+/* ---------- building the questions ---------- */
+function control(name, label, q, opts) {
+  fields.push(opts);
+  if (q.o === "text") return el("input", { type: "text", name: name, "aria-label": label, placeholder: q.ph || "", autocomplete: "off" });
+  if (q.o === "long") return el("textarea", { name: name, "aria-label": label, rows: "3" });
+  var box = el("div", { "class": "pills" + (opts.grid ? " seg" : ""), role: "radiogroup", "aria-label": label });
+  q.o.forEach(function (opt, i) {
+    var id = name + "_" + i;
+    box.appendChild(el("input", { type: "radio", name: name, id: id, value: opt }));
+    box.appendChild(el("label", { "for": id, text: opt }));
+  });
+  return box;
+}
+
+function diffNote(name, label) {
+  var btn = el("button", { type: "button", "class": "diffbtn", "data-diff": name, text: "Different for one of them?" });
+  var box = el("div", { "class": "diffbox", id: name + "_box" }, [
+    el("input", { type: "text", name: name + "_diff", "aria-label": "What's different, and for which show: " + label, placeholder: "Which show, and what's different?", autocomplete: "off" })
+  ]);
+  var w = document.createDocumentFragment(); w.appendChild(btn); w.appendChild(box);
+  diffs.push({ name: name + "_diff", label: label + " (differs)" });
+  return w;
+}
+function pillsFor(name, label, opts, big) {
+  var box = el("div", { "class": "pills" + (big ? " big" : ""), role: "radiogroup", "aria-label": label });
+  opts.forEach(function (opt, i) {
+    box.appendChild(el("input", { type: "radio", name: name, id: name + "_" + i, value: opt }));
+    box.appendChild(el("label", { "for": name + "_" + i, text: opt }));
+  });
+  return box;
+}
+function opener() {
+  /* The questions that shape everything after them. */
+  var Q1 = "How many podcasts are you looking to produce?", Q2 = "Do you want to answer for all of them at once?", Q3 = "Show name";
+  fields.push({ name: "count", label: "1. " + Q1, q: Q1, step: 1, group: 0, show: 0 });
+  fields.push({ name: "same", label: "1. " + Q2, q: Q2, step: 1, group: 0, show: 0 });
+  fields.push({ name: "show1_name", label: "1. " + Q3, q: Q3, step: 1, group: 0, show: 0 });
+  return el("div", { "class": "group" }, [
+    el("div", { "class": "q" }, [el("p", { "class": "qt", text: Q1 }), pillsFor("count", Q1, ["1", "2", "3", "4 or more"], true)]),
+    el("div", { "class": "q follow", id: "sameQ" }, [
+      el("p", { "class": "qt", text: Q2 }),
+      pillsFor("same", Q2, ["Yes, one set of answers", "No, one show at a time"]),
+      el("p", { "class": "lead", id: "sameHelp", style: "font-size:15.5px;margin-top:12px" })
+    ]),
+    el("div", { "class": "q" }, [
+      el("label", { "class": "qt", "for": "n1", id: "n1l", style: "display:block", text: "What's the show called?" }),
+      el("input", { type: "text", id: "n1", name: "show1_name", placeholder: "Working title is fine", autocomplete: "off", style: "max-width:560px" })
+    ])
+  ]);
+}
+
+function buildSteps() {
+  var root = $("steps");
+  STEPS.forEach(function (s, si) {
+    var stepNo = si + 1, hasPer = false;
+    var sec = el("section", { "class": "step", "data-step": String(stepNo) });
+    var head = el("div", { "class": "head" }, [el("div", {}, [el("h2", { tabindex: "-1", text: s.title }), el("p", { "class": "lead", text: s.lead })])]);
+    sec.appendChild(head);
+    if (si === 0) sec.appendChild(opener());
+
+    s.groups.forEach(function (g, gi) {
+      var grp = el("div", { "class": "group" });
+      if (g.heading) grp.appendChild(el("h3", { text: g.heading }));
+      if (g.per) hasPer = true;
+      var holder = grp;
+      if (g.grid) {
+        holder = el("div", { "class": "matrix" });
+        var mh = el("div", { "class": "mrow mhead" }, [el("span")]);
+        [1, 2].forEach(function (n) {
+          var all = el("button", { type: "button", "class": "tool mini", "data-allyes": stepNo + "." + (gi + 1) + "." + n, text: "All yes" });
+          mh.appendChild(el("div", { "data-show": String(n) }, [el("span", { "class": "showname", "data-name": String(n) }), all]));
+        });
+        holder.appendChild(mh);
+        grp.appendChild(holder);
+      }
+      g.q.forEach(function (q, qi) {
+        var base = "s" + stepNo + "g" + (gi + 1) + "q" + (qi + 1);
+        var label = stepNo + ". " + q.t;
+        var row;
+        function make(n) {
+          var name = g.per ? base + "_show" + n : base;
+          var lab = g.per ? label + " [Show " + n + "]" : label;
+          return control(name, lab, q, { name: name, label: lab, q: q.t, step: stepNo, group: gi + 1, show: g.per ? n : 0, grid: !!g.grid });
+        }
+        if (g.grid) {
+          row = el("div", { "class": "mrow" }, [el("span", { "class": "mt", text: q.t })]);
+          [1, 2].forEach(function (n) { row.appendChild(el("div", { "data-show": String(n) }, [el("span", { "class": "showname", "data-name": String(n) }), make(n)])); });
+        } else {
+          row = el("div", { "class": "q" }, [el("p", { "class": "qt", text: q.t })]);
+          if (g.per) {
+            var cols = el("div", { "class": "cols" });
+            [1, 2].forEach(function (n) { cols.appendChild(el("div", { "data-show": String(n) }, [el("span", { "class": "showname", "data-name": String(n) }), make(n)])); });
+            row.appendChild(cols);
+          } else {
+            row.appendChild(make(0));
+          }
+          if (Array.isArray(q.o)) row.appendChild(diffNote(base, label));
+        }
+        holder.appendChild(row);
+      });
+      if (g.grid) {
+        var gname = "s" + stepNo + "g" + (gi + 1), glabel = stepNo + ". " + g.heading;
+        diffs.push({ name: gname + "_diff", label: glabel + " (differs)" });
+        grp.appendChild(el("div", { "class": "gdiff" }, [
+          el("label", { "for": gname + "_d", text: "Is any of this different for one of your shows?" }),
+          el("input", { type: "text", id: gname + "_d", name: gname + "_diff", placeholder: "Which show, and what's different?", autocomplete: "off" })
+        ]));
+      }
+      sec.appendChild(grp);
+    });
+
+    if (hasPer) head.appendChild(el("button", { type: "button", "class": "tool", "data-copy": String(stepNo) }));
+    root.appendChild(sec);
+  });
+  $("steps").parentNode.insertBefore($("review"), $("steps").nextSibling);
+  $("review").setAttribute("data-step", String(REVIEW));
+}
+
+function buildTimeline() {
+  var ol = $("tlList");
+  STEPS.forEach(function (s, si) {
+    var n = 0; s.groups.forEach(function (g) { n += g.q.length; });
+    var b = el("button", { type: "button", "class": "clip", "data-go": String(si + 1) }, [
+      el("span", { "class": "track" }, [el("span", { "class": "fill" })]), el("span", { "class": "name", text: s.short })
+    ]);
+    var li = el("li", {}, [b]); li.style.setProperty("--w", String(Math.max(n, 5))); li.style.setProperty("--i", String(si));
+    ol.appendChild(li);
+  });
+  var r = el("button", { type: "button", "class": "clip", "data-go": String(REVIEW) }, [
+    el("span", { "class": "track" }, [el("span", { "class": "fill" })]), el("span", { "class": "name", text: "Send" })
+  ]);
+  var rl = el("li", {}, [r]); rl.style.setProperty("--w", "5"); rl.style.setProperty("--i", String(STEPS.length));
+  ol.appendChild(rl);
+}
+
+/* ---------- state that depends on answers ---------- */
+function counts(stepNo) {
+  var a = 0, t = 0;
+  active().forEach(function (f) { if (f.step === stepNo) { t++; if (get(f.name)) a++; } });
+  return { a: a, t: t };
+}
+function refresh() {
+  var m = multi(), all = allMode();
+  document.body.classList.add("one");
+  document.body.classList.toggle("all", all);
+  $("sameQ").classList.toggle("on", m);
+  $("sameHelp").textContent = all ? "Good. Answer once. Where one show differs, each question has a place to say so."
+    : oneAtATime() ? "Fine. Answer for one show now. After you send, one tap starts the next show with your details kept." : "";
+  $("n1l").textContent = !m ? "What's the show called?" : all ? "What are they called?" : oneAtATime() ? "Which show are these answers for?" : "What are they called?";
+  diffs.forEach(function (d) {
+    var base = d.name.replace(/_diff$/, ""), box = $(base + "_box"), btn = document.querySelector('[data-diff="' + base + '"]');
+    if (box && get(d.name)) { box.classList.add("open"); if (btn) btn.classList.add("open"); }
+  });
+  document.querySelectorAll("[data-name]").forEach(function (n) { n.textContent = showName(Number(n.getAttribute("data-name"))); });
+  document.querySelectorAll("[data-copy]").forEach(function (b) { if (!b.classList.contains("did")) b.textContent = "Same answers for " + showName(2); });
+  document.querySelectorAll("[data-allyes]").forEach(function (b) { b.setAttribute("aria-label", "Answer yes to all for " + showName(Number(b.getAttribute("data-allyes").split(".")[2]))); });
+
+  var total = 0, ans = 0;
+  document.querySelectorAll(".clip").forEach(function (b) {
+    var n = Number(b.getAttribute("data-go")), pct;
+    if (n === REVIEW) { pct = sent ? 100 : 0; }
+    else { var c = counts(n); total += c.t; ans += c.a; pct = c.t ? Math.round(100 * c.a / c.t) : 0; }
+    b.querySelector(".fill").style.width = pct + "%";
+    var nm = b.querySelector(".name").textContent;
+    b.setAttribute("aria-label", n === REVIEW ? "Review and send" : nm + ": " + pct + " percent answered");
+    if (n === current) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+  });
+  var here = current >= 1 && current <= STEPS.length ? counts(current) : null;
+  $("status").textContent = here ? here.a + " of " + here.t + " answered in this section. Skipping is fine." : "";
+  return { a: ans, t: total };
+}
+
+/* ---------- moving between steps ---------- */
+function go(n, opts) {
+  opts = opts || {};
+  current = Math.max(0, Math.min(REVIEW, n));
+  document.querySelectorAll(".step").forEach(function (s) { s.classList.toggle("on", Number(s.getAttribute("data-step")) === current); });
+  $("back").hidden = current === 0;
+  $("go").textContent = current === 0 ? "Start" : current === REVIEW ? "Send answers" : current === STEPS.length ? "Review answers" : "Continue";
+  $("where").textContent = current === 0 ? "" : current === REVIEW ? "Last step: review and send" : "Step " + current + " of " + STEPS.length + ": " + STEPS[current - 1].title;
+  if (current === REVIEW) buildSummary($("sum"), false);
+  refresh();
+  save();
+  if (!opts.quiet) {
+    window.scrollTo(0, 0);
+    var h = document.querySelector(".step.on h1, .step.on h2");
+    if (h) h.focus({ preventScroll: true });
+  }
+}
+
+/* ---------- review summary ---------- */
+function buildSummary(root, openAll) {
+  root.textContent = "";
+  var two = twoShows(), grand = refresh();
+  STEPS.forEach(function (s, si) {
+    var stepNo = si + 1, c = counts(stepNo);
+    var d = el("details"); if (openAll) d.setAttribute("open", "");
+    var sm = el("summary", {}, [
+      el("span", { "class": "st", text: s.title }),
+      el("span", { "class": "ct" + (c.a === c.t ? " full" : ""), text: c.a === c.t ? "All answered" : c.a + " of " + c.t + " answered" })
+    ]);
+    if (!openAll) sm.appendChild(el("button", { type: "button", "class": "tool mini", "data-go": String(stepNo), text: "Edit" }));
+    d.appendChild(sm);
+    var dl = el("dl"), seen = {};
+    fields.forEach(function (f) {
+      if (f.step !== stepNo || seen[f.q + f.group]) return;
+      seen[f.q + f.group] = 1;
+      var dd = el("dd");
+      if (f.show === 0) { dd.appendChild(val(get(f.name))); }
+      else {
+        (two ? [1, 2] : [1]).forEach(function (n) {
+          var name = f.name.replace(/_show\d$/, "_show" + n), line = el("span");
+          if (two) line.appendChild(el("span", { "class": "who", text: showName(n) + ": " }));
+          line.appendChild(val(get(name))); dd.appendChild(line);
+        });
+      }
+      if (f.name === "same" && !multi()) return;
+      var note = allMode() ? get(f.name.replace(/_show1$/, "") + "_diff") : "";
+      if (note) dd.appendChild(el("span", { "class": "diff", text: "Differs: " + note }));
+      dl.appendChild(el("div", { "class": "r" }, [el("dt", { text: f.q }), dd]));
+    });
+    if (allMode()) s.groups.forEach(function (g, gi) {
+      var gn = g.grid ? get("s" + stepNo + "g" + (gi + 1) + "_diff") : "";
+      if (gn) dl.appendChild(el("div", { "class": "r" }, [el("dt", { text: g.heading + ": what differs" }), el("dd", {}, [el("span", { "class": "diff", text: gn })])]));
+    });
+    d.appendChild(dl); root.appendChild(d);
+  });
+  var left = grand.t - grand.a;
+  $("reviewLead").textContent = left === 0 ? "Every question is answered. Open any section to check it."
+    : grand.a + " answered, " + left + " skipped. Skipped is fine: we'll cover those on a call. Open any section to check or change it.";
+  function val(v) { return v ? document.createTextNode(v) : el("span", { "class": "skip", text: "Skipped" }); }
+}
+
+/* ---------- saving ---------- */
+var saveT;
+function snapshot() {
+  var o = { _step: current };
+  ["name", "email"].concat(fields.map(function (f) { return f.name; }), diffs.map(function (d) { return d.name; })).forEach(function (n) { var v = get(n); if (v) o[n] = v; });
+  return o;
+}
+function save() {
+  if (sent) return;
+  try { localStorage.setItem(STORE, JSON.stringify(snapshot())); } catch (e) { return; }
+  if (current > 0) { var s = $("saved"); s.classList.add("on"); clearTimeout(saveT); saveT = setTimeout(function () { s.classList.remove("on"); }, 2200); }
+}
+function load() {
+  var d; try { d = JSON.parse(localStorage.getItem(STORE) || "null"); } catch (e) { d = null; }
+  if (!d) return 0;
+  Object.keys(d).forEach(function (n) { if (n.charAt(0) !== "_") set(n, d[n]); });
+  return Number(d._step) || 0;
+}
+
+/* ---------- sending ---------- */
+function connected() { return true; }
+function payload() {
+  var two = twoShows();
+  var p = { name: get("name"), email: get("email") };
+  var all = allMode(), byBase = {};
+  diffs.forEach(function (d) { byBase[d.name.replace(/_diff$/, "")] = d; });
+  active().forEach(function (f) {
+    p[f.label.replace(" [Show 1]", "")] = get(f.name) || "(skipped)";
+    var d = byBase[f.name.replace(/_show1$/, "")];
+    if (all && d && get(d.name)) p[d.label] = get(d.name);
+  });
+  if (all) diffs.forEach(function (d) { if (/^s\d+g\d+_diff$/.test(d.name) && get(d.name)) p[d.label] = get(d.name); });
+  return p;
+}
+function asText() {
+  var p = payload(), out = [];
+  Object.keys(p).forEach(function (k) { out.push(k + ": " + p[k]); });
+  return out.join("\n");
+}
+function validContact() {
+  var okN = !!get("name"), okE = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(get("email"));
+  $("fName").classList.toggle("bad", !okN); $("fEmail").classList.toggle("bad", !okE);
+  if (!okN) $("cName").focus(); else if (!okE) $("cEmail").focus();
+  return okN && okE;
+}
+function send() {
+  if (form.elements.botcheck.checked) return;
+  if (!validContact()) return;
+  var btn = $("go");
+  btn.disabled = true; btn.textContent = "Sending";
+  $("sendfail").classList.remove("on");
+  fetch(ENDPOINT, {
+    method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(payload())
+  }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (res) {
+      if (!res.ok || !res.j || !res.j.success) throw new Error("send failed");
+      buildSummary($("sumDone"), true);
+      var keep = oneAtATime() ? { _step: 1, name: get("name"), email: get("email"), count: get("count"), same: get("same") } : null;
+      sent = true;
+      try { if (keep) localStorage.setItem(STORE, JSON.stringify(keep)); else localStorage.removeItem(STORE); } catch (e) {}
+      $("nextShow").hidden = !keep;
+      form.style.display = "none"; $("bar").style.display = "none"; $("where").textContent = "";
+      refresh();
+      document.querySelectorAll(".clip").forEach(function (b) { b.disabled = true; b.removeAttribute("aria-current"); b.style.cursor = "default"; });
+      $("done").classList.add("on"); window.scrollTo(0, 0); $("done").querySelector("h1").focus({ preventScroll: true });
+    })
+    .catch(function () { btn.disabled = false; btn.textContent = "Send answers"; $("sendfail").classList.add("on"); $("sendfail").scrollIntoView({ block: "center" }); });
+}
+
+/* ---------- events ---------- */
+form.addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  if (current === REVIEW) send(); else go(current + 1);
+});
+$("back").addEventListener("click", function () { go(current - 1); });
+
+document.addEventListener("click", function (ev) {
+  var t = ev.target, b;
+  /* tap a chosen answer again to clear it */
+  if (t.tagName === "LABEL" && t.htmlFor) {
+    var inp = $(t.htmlFor);
+    if (inp && inp.type === "radio" && inp.checked) { ev.preventDefault(); inp.checked = false; changed(); }
+    return;
+  }
+  b = t.closest ? t.closest("[data-go]") : null;
+  if (b) { ev.preventDefault(); if (!b.disabled) go(Number(b.getAttribute("data-go"))); return; }
+  b = t.closest ? t.closest("[data-diff]") : null;
+  if (b) {
+    var bx = $(b.getAttribute("data-diff") + "_box");
+    b.classList.add("open"); bx.classList.add("open"); bx.querySelector("input").focus();
+    return;
+  }
+  b = t.closest ? t.closest("[data-copy]") : null;
+  if (b) {
+    var stepNo = Number(b.getAttribute("data-copy"));
+    fields.forEach(function (f) { if (f.step === stepNo && f.show === 1) set(f.name.replace(/_show1$/, "_show2"), get(f.name)); });
+    b.classList.add("did"); b.textContent = "Copied to " + showName(2);
+    setTimeout(function () { b.classList.remove("did"); refresh(); }, 1800);
+    changed(); return;
+  }
+  b = t.closest ? t.closest("[data-allyes]") : null;
+  if (b) {
+    var k = b.getAttribute("data-allyes").split(".");
+    fields.forEach(function (f) { if (f.step === Number(k[0]) && f.group === Number(k[1]) && f.show === Number(k[2])) set(f.name, "Yes"); });
+    changed(); return;
+  }
+});
+function changed() { refresh(); save(); }
+form.addEventListener("input", changed);
+form.addEventListener("change", changed);
+$("cName").addEventListener("input", function () { $("fName").classList.remove("bad"); });
+$("cEmail").addEventListener("input", function () { $("fEmail").classList.remove("bad"); });
+$("copyAll").addEventListener("click", function () {
+  var b = this, txt = asText();
+  function ok() { b.textContent = "Copied"; b.classList.add("did"); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, function () { window.prompt("Copy your answers:", txt); });
+  else window.prompt("Copy your answers:", txt);
+});
+$("printBtn").addEventListener("click", function () { window.print(); });
+$("nextShow").addEventListener("click", function () { window.location.reload(); });
+window.addEventListener("pagehide", save);
+
+/* ---------- start ---------- */
+buildSteps();
+buildTimeline();
+var resume = load();
+go(resume, { quiet: true });
+setTimeout(function () { $("tl").classList.remove("boot"); }, 1400);
+</script>
+</body>
+</html>

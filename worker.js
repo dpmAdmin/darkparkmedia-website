@@ -79,6 +79,9 @@ async function route(request, env, preview) {
     return Response.redirect(url.toString(), 301);
   }
 
+  // The podcast questionnaire posts its answers here; they are emailed through Resend.
+  if (url.pathname === "/api/questionnaire") return questionnaire(request, env);
+
   // The 415 page lives on its own domain; send old darkpark.media paths there.
   if (url.pathname === FOFV_PAGE || url.pathname === FOFV_PAGE + ".html") {
     return Response.redirect("https://fouronefivevisuals.com/", 301);
@@ -161,6 +164,53 @@ async function routeFofv(url, request, env) {
     }
     return new Response(NOT_FOUND, { status: 404, headers: { "Content-Type": "text/html; charset=utf-8" } });
   }
+}
+
+// Questionnaire answers -> one email to Anthony, with the client's address as reply-to.
+// Needs the Worker secret RESEND_API_KEY. FORM_FROM / FORM_TO can override the addresses.
+// The sender must be on a domain verified in Resend (fouronefivevisuals.com is).
+const FORM_FROM = "Dark Park Media <forms@fouronefivevisuals.com>";
+const FORM_TO = "anthony@darkpark.media";
+
+async function questionnaire(request, env) {
+  const reply = (status, body) => new Response(JSON.stringify(body), {
+    status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+  if (request.method !== "POST") return reply(405, { success: false, message: "POST only" });
+  const origin = request.headers.get("Origin");
+  if (origin && origin !== "https://darkpark.media") return reply(403, { success: false, message: "Wrong origin" });
+  if (!env.RESEND_API_KEY) return reply(503, { success: false, message: "Not configured" });
+
+  const raw = await request.text();
+  if (raw.length > 100000) return reply(413, { success: false, message: "Too large" });
+  let data;
+  try { data = JSON.parse(raw); } catch (e) { return reply(400, { success: false, message: "Bad JSON" }); }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return reply(400, { success: false, message: "Bad body" });
+  if (data.botcheck) return reply(200, { success: true });   // honeypot: pretend it worked
+
+  const clean = (v) => String(v == null ? "" : v).replace(/[\r\n]+/g, " ").trim().slice(0, 300);
+  const name = clean(data.name), email = clean(data.email);
+  if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return reply(422, { success: false, message: "Name and email needed" });
+
+  const skip = new Set(["access_key", "subject", "from_name", "botcheck", "name", "email"]);
+  const rows = Object.keys(data).filter((k) => !skip.has(k)).slice(0, 400)
+    .map((k) => [String(k).slice(0, 300), String(data[k] == null ? "" : data[k]).slice(0, 5000)]);
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const text = "From: " + name + " <" + email + ">\n\n" + rows.map(([k, v]) => k + ": " + v).join("\n");
+  const html = "<p><b>From:</b> " + esc(name) + " &lt;" + esc(email) + "&gt;</p><table cellpadding=\"6\" style=\"border-collapse:collapse;font:14px/1.4 sans-serif\">" +
+    rows.map(([k, v]) => "<tr style=\"border-top:1px solid #ddd\"><td style=\"color:#555;vertical-align:top\">" + esc(k) +
+      "</td><td style=\"vertical-align:top" + (v === "(skipped)" ? ";color:#999" : "") + "\">" + esc(v).replace(/\n/g, "<br>") + "</td></tr>").join("") + "</table>";
+
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: env.FORM_FROM || FORM_FROM, to: [env.FORM_TO || FORM_TO], reply_to: email,
+      subject: "Podcast questionnaire answers from " + name, text, html,
+    }),
+  });
+  if (!res.ok) return reply(502, { success: false, message: "Send failed" });
+  return reply(200, { success: true });
 }
 
 // A film from R2, with Range support so browsers can seek and start playing at once.
